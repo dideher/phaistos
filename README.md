@@ -357,12 +357,3 @@ helm -n phaistos uninstall phaistos       # remove (the Secret you created stays
 ```
 
 Rolling back does not undo database migrations.
-
-#### Development builds of the chart
-
-While the `feature/helm-chart` branch is open, every push to it also publishes
-the image `dideira/phaistos-web:sha-<commit>` and a chart with version
-`0.1.0-dev.<run number>` that uses that image. Find the version in the
-"Helm Chart Publish" run on GitHub Actions, then install it as above with
-`--version 0.1.0-dev.<run number>` (Helm needs the exact version for
-pre-releases).

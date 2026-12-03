@@ -4,10 +4,6 @@ on:
   workflow_dispatch:
   release:
     types: [published]
-  # TEMPORARY: publish images from the feature branch while the Helm chart is
-  # being developed. Remove before/after merging.
-  push:
-    branches: [ "feature/helm-chart" ]
 
 jobs:
   push_to_registry:
@@ -44,8 +40,6 @@ jobs:
             type=ref,event=pr
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
-            # TEMPORARY: immutable tag for feature-branch builds, used by the dev chart
-            type=sha,enable=${{ github.event_name == 'push' }}
 
       - name: Build and push Docker image
         id: push
