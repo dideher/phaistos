@@ -6,11 +6,19 @@ name: Helm Chart Publish
 # On a published release the chart's version and appVersion are both set from
 # the release tag (v1.0.33 -> 1.0.33), matching the Docker image tag built by
 # build_push_docker.yaml. A manual run uses the versions in Chart.yaml.
+#
+# TEMPORARY: a push to feature/helm-chart publishes a development chart
+# (0.1.0-dev.<run number>) whose image is dideira/phaistos-web:sha-<commit>,
+# built by build_push_docker.yaml from the same push. Remove before/after
+# merging.
 
 on:
   workflow_dispatch:
   release:
     types: [published]
+  # TEMPORARY: see note above
+  push:
+    branches: [ "feature/helm-chart" ]
 
 jobs:
   publish:
@@ -31,6 +39,10 @@ jobs:
           if [ "${{ github.event_name }}" = "release" ]; then
             VERSION="${GITHUB_REF_NAME#v}"
             echo "args=--version ${VERSION} --app-version ${VERSION}" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "push" ]; then
+            # TEMPORARY: development chart from the feature branch
+            BASE="$(grep '^version:' charts/phaistos/Chart.yaml | awk '{print $2}')"
+            echo "args=--version ${BASE}-dev.${GITHUB_RUN_NUMBER} --app-version sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
           else
             echo "args=" >> "$GITHUB_OUTPUT"
           fi
