@@ -88,8 +88,11 @@ ingress:
       hosts: [phaistos.dideira.gr]
 django:
   secureProxySslHeader: true
-  csrfTrustedOrigins: ["https://phaistos.dideira.gr"]
 ```
+
+`CSRF_TRUSTED_ORIGINS` defaults to `http://` and `https://` for every ingress
+host, so logins and forms work over HTTPS without further settings. Set
+`django.csrfTrustedOrigins` to replace that list.
 
 ## Image requirements
 

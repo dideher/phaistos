@@ -52,6 +52,23 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- $hosts | uniq | join "," }}
 {{- end }}
 
+{{/*
+CSRF trusted origins: django.csrfTrustedOrigins if set, otherwise
+http:// and https:// for every ingress host.
+*/}}
+{{- define "phaistos.csrfTrustedOrigins" -}}
+{{- if .Values.django.csrfTrustedOrigins }}
+{{- join "," .Values.django.csrfTrustedOrigins }}
+{{- else if .Values.ingress.enabled }}
+{{- $origins := list }}
+{{- range .Values.ingress.hosts }}
+{{- $origins = append $origins (printf "https://%s" .) }}
+{{- $origins = append $origins (printf "http://%s" .) }}
+{{- end }}
+{{- join "," $origins }}
+{{- end }}
+{{- end }}
+
 {{- define "phaistos.probeHost" -}}
 {{- if .Values.probes.host }}
 {{- .Values.probes.host }}
@@ -69,7 +86,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 - name: ALLOWED_HOSTS
   value: {{ include "phaistos.allowedHosts" . | quote }}
 - name: CSRF_TRUSTED_ORIGINS
-  value: {{ join "," .Values.django.csrfTrustedOrigins | quote }}
+  value: {{ include "phaistos.csrfTrustedOrigins" . | quote }}
 - name: SECURE_PROXY_SSL_HEADER
   value: {{ .Values.django.secureProxySslHeader | quote }}
 - name: DB_HOST

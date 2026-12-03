@@ -14,7 +14,8 @@ django:
   settingsModule: phaistos.settings.production
   # Extra hosts accepted by Django in addition to the ingress hosts and localhost
   extraAllowedHosts: []
-  # Origins trusted for CSRF (needed when served over HTTPS),
+  # Origins trusted for CSRF (needed when served over HTTPS).
+  # Empty = http:// and https:// for every ingress host.
   # e.g. ["https://phaistos.dideira.gr"]
   csrfTrustedOrigins: []
   # Set to true when TLS is terminated at the ingress (Traefik) so Django

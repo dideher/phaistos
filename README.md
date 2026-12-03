@@ -201,9 +201,12 @@ helm show chart oci://ghcr.io/dideher/charts/phaistos --version 1.0.33
    python3 -c "import secrets; print(secrets.token_urlsafe(50))"
    ```
 
-3. Write a values file for this installation, e.g. `phaistos-values.yaml`
-   (keep it next to your kubeconfig, not in this repository). Only list what
-   differs from the [defaults](charts/phaistos/values.yaml):
+3. Decide on the settings for this installation. Only what differs from the
+   [defaults](charts/phaistos/values.yaml) needs to be given. Either put them
+   in a values file (option A) or pass them on the command line (option B).
+
+   **Option A: values file.** Write e.g. `phaistos-values.yaml` (keep it next
+   to your kubeconfig, not in this repository):
 
    ```yaml
    secret:
@@ -230,7 +233,34 @@ helm show chart oci://ghcr.io/dideher/charts/phaistos --version 1.0.33
    #   limits: {memory: 768Mi}
    ```
 
-4. Install:
+   **Option B: inline overrides.** The same settings as `--set` flags, to be
+   added to the `helm install` command in the next step instead of
+   `-f phaistos-values.yaml`:
+
+   ```commandline
+   --set secret.existingSecret=phaistos-secrets \
+   --set database.host=mysql.internal.dide.ira.net \
+   --set database.port=3306 \
+   --set database.name=phaistos_db \
+   --set database.user=phaistos \
+   --set 'ingress.hosts={phaistos.dide.ira.net,phaistos.dideira.gr}' \
+   ```
+
+   and, only if needed:
+
+   ```commandline
+   --set 'hostAliases[0].ip=192.168.2.196' \
+   --set 'hostAliases[0].hostnames={phaistos.dide.ira.net}' \
+   --set resources.requests.cpu=100m \
+   --set resources.requests.memory=384Mi \
+   --set resources.limits.memory=768Mi \
+   ```
+
+   Lists are written as `{a,b}` and list items as `name[0].field`; keep the
+   single quotes so the shell leaves the braces alone. Both options can be
+   combined: `--set` wins over `-f`.
+
+4. Install, with the values file (option A):
 
    ```commandline
    helm install phaistos oci://ghcr.io/dideher/charts/phaistos \
@@ -239,6 +269,22 @@ helm show chart oci://ghcr.io/dideher/charts/phaistos --version 1.0.33
        -f phaistos-values.yaml \
        --wait --timeout 10m
    ```
+
+   or with inline overrides (option B):
+
+   ```commandline
+   helm install phaistos oci://ghcr.io/dideher/charts/phaistos \
+       --version 1.0.33 \
+       -n phaistos \
+       --set secret.existingSecret=phaistos-secrets \
+       --set database.host=mysql.internal.dide.ira.net \
+       --set 'ingress.hosts={phaistos.dide.ira.net,phaistos.dideira.gr}' \
+       --wait --timeout 10m
+   ```
+
+   To see the manifests Helm would apply without installing anything, run
+   the same command as `helm template` (drop `--wait --timeout 10m`) or add
+   `--dry-run`.
 
    `--wait` returns once the migration Job has finished and the pod is ready.
 
@@ -267,6 +313,23 @@ helm upgrade phaistos oci://ghcr.io/dideher/charts/phaistos \
     -f phaistos-values.yaml \
     --wait --timeout 10m
 ```
+
+If you installed with inline overrides (option B), either repeat the same
+`--set` flags, or keep the values you set on the previous release with
+`--reset-then-reuse-values` (Helm 3.14+):
+
+```commandline
+helm upgrade phaistos oci://ghcr.io/dideher/charts/phaistos \
+    --version 1.0.34 \
+    -n phaistos \
+    --reset-then-reuse-values \
+    --wait --timeout 10m
+```
+
+This keeps your own overrides and takes every other value from the new
+chart's defaults. (The older `--reuse-values` also keeps the *previous chart's*
+defaults, so values added in a newer chart would be missing.)
+`helm -n phaistos get values phaistos` shows the overrides currently in use.
 
 Migrations run first, then the pods are replaced one by one. Follow it with:
 
