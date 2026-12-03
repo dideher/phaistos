@@ -1,0 +1,21 @@
+name: Helm chart
+
+on:
+  push:
+    branches: [ "main" ]
+    paths: [ "charts/**", ".github/workflows/helm.yaml" ]
+  pull_request:
+    paths: [ "charts/**", ".github/workflows/helm.yaml" ]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - name: Lint
+        run: helm lint charts/phaistos --set secret.secretKey=x --set secret.dbPassword=y
+      - name: Render (chart-managed secret)
+        run: helm template phaistos charts/phaistos --set secret.secretKey=x --set secret.dbPassword=y
+      - name: Render (existing secret, no migrations job, no ingress)
+        run: helm template phaistos charts/phaistos --set secret.existingSecret=s --set migrations.enabled=false --set ingress.enabled=false
