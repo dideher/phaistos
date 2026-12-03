@@ -8,7 +8,18 @@ SECRET_KEY = os.environ.get('SECRET_KEY', 'some-secret-key')
 
 DEBUG = False
 
-ALLOWED_HOSTS = ['0.0.0.0', 'localhost', 'phaistos.dide.ira.net', 'phaistos.dideira.gr']
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get(
+        'ALLOWED_HOSTS', '0.0.0.0,localhost,phaistos.dide.ira.net,phaistos.dideira.gr'
+    ).split(',') if h.strip()
+]
+
+# e.g. "https://phaistos.dideira.gr,https://phaistos.dide.ira.net"
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()]
+
+# Trust X-Forwarded-Proto from the reverse proxy / ingress that terminates TLS
+if os.environ.get('SECURE_PROXY_SSL_HEADER', 'false').lower() == 'true':
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
 
 
 # Database

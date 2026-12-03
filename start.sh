@@ -11,9 +11,14 @@ else
     echo "There is no script $PRE_START_PATH"
 fi
 
-# Apply database migrations
-echo "Running database migrations"
-python /app/manage.py migrate --noinput
+# Apply database migrations (set RUN_MIGRATIONS=false when they are run
+# elsewhere, e.g. by the Helm chart's migration Job)
+if [ "${RUN_MIGRATIONS:-true}" = "true" ] ; then
+    echo "Running database migrations"
+    python /app/manage.py migrate --noinput
+else
+    echo "Skipping database migrations (RUN_MIGRATIONS=${RUN_MIGRATIONS})"
+fi
 
 # Start Gunicorn
 gunicorn -c "$GUNICORN_CONF" "$APP_MODULE" &
